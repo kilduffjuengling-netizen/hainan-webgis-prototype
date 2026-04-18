@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>基于社交网络信息的海南传染病风险预警原型</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand-block">
+          <span class="system-label">科研项目展示原型 / WebGIS 风险监测</span>
+          <h1>基于社交网络信息的海南传染病风险预警原型</h1>
+        </div>
+        <div class="topbar-meta">
+          <div>
+            <span>当前周风险识别</span>
+            <strong id="currentWeekLabel">-</strong>
+          </div>
+          <div id="playbackStatus" class="playback-status">回放未启动</div>
+        </div>
+      </header>
+
+      <main class="dashboard">
+        <aside class="sidebar left-panel" aria-label="筛选与统计区">
+          <section class="panel-section">
+            <h2>筛选条件</h2>
+            <label class="field">
+              <span>周次选择</span>
+              <select id="weekSelect" data-bind="week_label"></select>
+            </label>
+            <label class="field">
+              <span>地区名称搜索</span>
+              <input id="regionSearch" type="search" placeholder="输入市县名称" data-bind="region_name" />
+            </label>
+            <label class="field">
+              <span>风险等级筛选</span>
+              <select id="riskSelect" data-bind="risk_level">
+                <option value="全部">全部等级</option>
+                <option value="高">高风险</option>
+                <option value="中">中风险</option>
+                <option value="低">低风险</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>反馈状态筛选</span>
+              <select id="feedbackFilter" data-bind="feedback_status">
+                <option value="全部">全部状态</option>
+                <option value="已验证属实">已验证属实</option>
+                <option value="待进一步核查">待进一步核查</option>
+                <option value="误报/低关联">误报/低关联</option>
+                <option value="部分属实">部分属实</option>
+              </select>
+            </label>
+            <label class="check-row">
+              <input type="checkbox" id="focusOnly" data-bind="focus_flag" />
+              <span>仅显示下一周重点关注地区</span>
+            </label>
+          </section>
+
+          <section class="panel-section">
+            <h2>总览统计</h2>
+            <div class="stat-grid">
+              <article class="stat-card high"><span>高风险区数量</span><strong id="highCount">0</strong></article>
+              <article class="stat-card medium"><span>中风险区数量</span><strong id="mediumCount">0</strong></article>
+              <article class="stat-card low"><span>低风险区数量</span><strong id="lowCount">0</strong></article>
+              <article class="stat-card focus"><span>重点关注地区数量</span><strong id="focusCount">0</strong></article>
+            </div>
+          </section>
+
+          <section class="panel-section playback">
+            <div class="section-heading">
+              <h2>时间变化回放</h2>
+              <div class="button-group">
+                <button id="playbackBtn" type="button">播放</button>
+                <button id="resetPlaybackBtn" type="button">复位</button>
+              </div>
+            </div>
+            <div class="playback-week" id="playbackWeek">-</div>
+            <input id="weekRange" type="range" min="0" max="0" value="0" />
+            <div class="range-labels"><span id="rangeStart">-</span><span id="rangeEnd">-</span></div>
+          </section>
+
+          <section class="panel-section comparison-panel">
+            <h2>周次对比</h2>
+            <label class="field">
+              <span>对比基准周</span>
+              <select id="compareWeekSelect"></select>
+            </label>
+            <p id="comparisonSummary" class="comparison-summary">-</p>
+          </section>
+
+          <section class="panel-section data-note">
+            <h2>数据说明</h2>
+            <dl>
+              <div><dt>数据更新时间</dt><dd id="updatedAt">-</dd></div>
+              <div><dt>数据来源</dt><dd>公开通报 / 社交平台 / 旅游流动 / 港口动态</dd></div>
+              <div><dt>模型版本</dt><dd>A/E/C/G v0.3 演示版</dd></div>
+            </dl>
+          </section>
+        </aside>
+
+        <section class="map-workspace" aria-label="海南市县级主风险地图">
+          <div class="map-toolbar">
+            <div>
+              <h2>海南市县级主风险地图</h2>
+              <p>真实行政区边界，按当前图层编码展示风险识别结果。</p>
+            </div>
+            <div class="map-controls">
+              <div class="layer-switch" aria-label="图层切换">
+                <button class="layer-btn active" type="button" data-layer="risk">风险分级</button>
+                <button class="layer-btn" type="button" data-layer="focus">重点关注</button>
+                <button class="layer-btn" type="button" data-layer="spatial">空间支持</button>
+                <button class="layer-btn" type="button" data-layer="exposure">输入暴露</button>
+              </div>
+              <p id="layerDescription" class="layer-description">风险分级：展示当前周高、中、低风险识别结果。</p>
+              <div class="map-actions">
+                <button id="zoomInBtn" type="button" title="放大">+</button>
+                <button id="zoomOutBtn" type="button" title="缩小">-</button>
+                <button id="resetMapBtn" type="button" title="复位">复位</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="map-frame" id="mapFrame">
+            <svg id="riskMap" viewBox="0 0 760 640" role="img" aria-label="海南省市县级传染病风险分级地图">
+              <g id="mapViewport">
+                <g id="regionsLayer"></g>
+                <g id="labelsLayer"></g>
+              </g>
+              <g id="insetLayer"></g>
+            </svg>
+            <div id="legend" class="legend"></div>
+            <div id="tooltip" class="tooltip" hidden></div>
+            <div id="mapStatus" class="map-status">图层：风险分级 / 缩放：100% / 选中：海口市</div>
+          </div>
+        </section>
+
+        <aside class="sidebar right-panel" aria-label="诊断与业务区">
+          <section class="panel-section detail-panel">
+            <div class="section-heading">
+              <h2>区域诊断</h2>
+              <span id="detailFocusTag" class="status-tag">-</span>
+            </div>
+            <div class="region-title">
+              <strong id="detailName" data-bind="region_name">请选择地区</strong>
+              <span id="detailRisk" class="risk-pill">-</span>
+            </div>
+            <div class="score-row">
+              <span>综合风险得分</span>
+              <strong id="detailScore" data-bind="risk_score">-</strong>
+            </div>
+            <div class="diagnosis-metrics">
+              <div><span>主要驱动因素</span><strong id="detailDrivers">-</strong></div>
+              <div><span>风险变化方向</span><strong id="detailDirection">-</strong></div>
+              <div><span>较上周变化值</span><strong id="detailDelta">-</strong></div>
+            </div>
+            <div class="factor-bars" id="factorBars" aria-label="A/E/C/G 四因素结果"></div>
+            <div class="diagnosis-text" id="diagnosisText">点击地图或重点关注名单查看风险解释。</div>
+          </section>
+
+          <section class="panel-section">
+            <div class="section-heading">
+              <h2>下一周重点关注名单</h2>
+              <button id="exportCsvBtn" type="button">导出 CSV</button>
+            </div>
+            <div id="focusList" class="focus-list"></div>
+          </section>
+
+          <section class="panel-section">
+            <h2>近几周风险变化趋势</h2>
+            <svg id="trendChart" class="trend-chart" viewBox="0 0 360 170" role="img" aria-label="风险变化趋势图"></svg>
+            <p id="trendSummary" class="trend-summary">-</p>
+          </section>
+
+          <section class="panel-section">
+            <h2>验证反馈</h2>
+            <p class="bound-region">当前绑定地区：<strong id="feedbackRegion">-</strong></p>
+            <label class="field">
+              <span>反馈状态</span>
+              <select id="feedbackSelect" data-bind="feedback_status">
+                <option value="已验证属实">已验证属实</option>
+                <option value="待进一步核查">待进一步核查</option>
+                <option value="误报/低关联">误报/低关联</option>
+                <option value="部分属实">部分属实</option>
+              </select>
+            </label>
+            <textarea id="feedbackText" rows="3" data-bind="feedback_note" placeholder="记录流调、哨点监测或专家复核结论"></textarea>
+            <button id="saveFeedbackBtn" class="primary-btn" type="button">保存反馈</button>
+            <div class="feedback-history">
+              <span>最近一次反馈</span>
+              <strong id="feedbackHistory">暂无记录</strong>
+            </div>
+            <p id="feedbackMessage" class="feedback-message">反馈结果将用于下一轮规则修正与重点关注名单优化。</p>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <script src="./hainan.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>

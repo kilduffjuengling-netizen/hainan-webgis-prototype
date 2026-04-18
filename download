@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+feedback_store.json
+server.out.log
+server.err.log
+cloudflared.exe
+cloudflared.*.log
